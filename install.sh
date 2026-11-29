@@ -6,6 +6,8 @@
 # Downloads the release tarball for this OS and architecture plus SHA256SUMS,
 # refuses anything whose checksum does not match, and puts `lair` in
 # $LAIR_INSTALL_DIR (default ~/.local/bin). Rerunning it upgrades in place.
+# It never stops a minion: a running one notices the replaced file and
+# restarts onto it once its running turns finish.
 #
 # Linux x86_64 has two builds: `desktop` (glibc, tray and chat window, needs
 # GTK 3 and WebKitGTK 4.1) and `headless` (static, for servers). The desktop
@@ -55,6 +57,20 @@ sha256() {
 		return
 	fi
 	die "need sha256sum or shasum to verify the download."
+}
+
+# This user's `lair run` processes started from $DIR/lair, one pid a line. A
+# minion started as plain `lair run` off PATH names no directory and is not
+# found; one started by a bare `lair`, the tray or the login item names its
+# full path. The `sh` forms are the test fixture's, a shell script.
+running_minions() {
+	ps -U "$(id -u)" -o pid=,args= 2>/dev/null | while read -r pid args; do
+		case $args in
+		"$DIR/lair run" | "$DIR/lair run "* | */sh\ "$DIR/lair run" | */sh\ "$DIR/lair run "*)
+			printf '%s\n' "$pid"
+			;;
+		esac
+	done
 }
 
 has_gtk3() {
@@ -183,6 +199,9 @@ main() {
 		printf '%s\n' "$FLAVOR" >"$DIR/.lair-flavor"
 	fi
 	say "Installed $DIR/lair"
+	for pid in $(running_minions); do
+		say "The running minion (pid $pid) restarts onto the new version once its running turns finish."
+	done
 
 	case ":$PATH:" in
 	*":$DIR:"*) ;;

@@ -22,7 +22,9 @@ macOS with Homebrew:
 
 Then run `lair` to sign in or create an account. No sudo or admin rights are
 needed: the scripts install into your user account (`~/.local/bin` on macOS and
-Linux) and rerunning one upgrades in place.
+Linux) and rerunning one upgrades in place, stopping and restarting a running
+minion. `brew upgrade` does not restart one: quit it from the tray menu, or
+Ctrl-C its terminal, and run `lair` again.
 
 ## Which file is which
 
